@@ -196,3 +196,43 @@ body:has(.compact) nav button{padding:4px 0;line-height:18px}
  .compact .setting{padding-block:1px}
 }
 .explain,.tip,.memo,.hintline,.feedback{word-break:keep-all;overflow-wrap:break-word;line-break:strict}
+
+/* 牌桌手勢：大張 SVG 插圖，文字在下方 */
+header,nav,.line,.actions,.stats,.legend,.seat,.cards,header strong,h1,.foot button,.foot span{display:flex}
+.signals{display:grid;gap:16px}
+.signals .signal{display:block;margin:0;padding:10px;background:#1e1b31;border:1px solid #332e49;border-radius:18px}
+.signals .signal .sigart{display:block;width:100%;height:auto;border-radius:14px}
+.signals figcaption{padding:10px 6px 4px;font-size:17px;line-height:1.5;color:#e4def5}
+.signals figcaption b{display:inline-block;margin-right:10px;font-size:21px;color:#fff}
+.signote{color:#c1a2ff;font-size:15px;margin:4px 0 10px}
+.sigart .hand{transform-box:fill-box}
+.sigart .tap{animation:sigTap 1.3s ease-in-out infinite;transform-origin:50% 100%}
+.sigart .tapmark{animation:sigMark 1.3s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.sigart .wave{animation:sigWave 2.2s ease-in-out infinite}
+.sigart .chip2{animation:sigChip 2.6s ease-out infinite}
+.sigart .rise{animation:sigRise 2.6s ease-out infinite}
+.sigart .pcL,.sigart .pcR{transform-box:fill-box}.s3 .sigart .pcL{animation:sigSplitL 3s ease-in-out infinite}.s3 .sigart .pcR{animation:sigSplitR 3s ease-in-out infinite}
+@keyframes sigSplitL{0%,40%{transform:none}65%,100%{transform:translateX(-16px) rotate(-6deg)}}
+@keyframes sigSplitR{0%,40%{transform:none}65%,100%{transform:translateX(16px) rotate(6deg)}}
+.sigart .draw{animation:sigDraw 2.8s ease-in-out infinite}
+.sigart .sline{stroke-dasharray:74;animation:sigLine 2.8s ease-in-out infinite}
+@keyframes sigTap{0%,100%{transform:translateY(-8px)}45%,60%{transform:translateY(4px)}}
+@keyframes sigMark{0%,40%{opacity:0;transform:scale(.4)}55%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes sigWave{0%,100%{transform:translateX(-34px)}50%{transform:translateX(34px)}}
+@keyframes sigChip{0%{transform:translateY(-30px)}30%,100%{transform:none}}
+@keyframes sigRise{0%,30%{transform:translateY(70px)}55%,100%{transform:none}}
+@keyframes sigDraw{0%{transform:translateX(0)}60%,100%{transform:translateX(70px)}}
+@keyframes sigLine{0%{stroke-dashoffset:74}60%,100%{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.sigart *{animation:none!important}}
+.signals figcaption span{display:inline;font-size:18px;animation:none}
+.signals figcaption b{font-size:22px}
+.signals .signal i{display:none}
+.sigart text{fill:#2b2150}.sigart text.ins{fill:#2b2150}
+.signals .signal svg.sigart{width:100%;height:auto;stroke:none}
+.sigart text{stroke:none}
+.sigart .sline{stroke:#fff}
+.sigart .tapmark circle{stroke:#fff}
+.s3 .sigart .pcL,.s3 .sigart .pcR{transform-box:fill-box}
+@media(prefers-reduced-motion:reduce){.s3 .sigart .pcL{transform:translateX(-16px) rotate(-6deg)}.s3 .sigart .pcR{transform:translateX(16px) rotate(6deg)}.sigart .sline{stroke-dashoffset:0}}
+.sigart .hand rect,.sigart .hand path{stroke:#b97d5a}
+.sigart .pc rect{stroke:#cfc9dd}

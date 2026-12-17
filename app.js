@@ -156,8 +156,77 @@ function guide(){
  '<details class="tip" open><summary>🔰 新手先懂：硬牌・軟牌・對子</summary>'+kindInfo.map(([k,t])=>'<p><em>'+k+'</em>'+t+'</p>').join('')+'<p class="note">先看是不是對子，再看軟牌或硬牌。十、Ｊ、Ｑ、Ｋ都算十點。</p></details>'+
  '<details class="tip" open><summary>🧠 記憶口訣：記住這幾條就夠</summary>'+mem.map(([k,ls])=>'<div class="mem"><b>'+k+'</b><ul>'+ls.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>').join('')+'<p class="note">不能加倍時改要牌；軟十八加倍不能時改停牌。</p></details>'+'<h2>怎麼背</h2><p>先背兩端。硬八以下要，十七以上停。中間看莊家，十二對四至六停，十三到十六對二至六停。</p><p>再記例外。硬十五對十、硬十六對九或十可投降。雙八和雙Ａ永遠分，雙五和雙十不拆。</p><p>軟十八最特別。對三至六加倍，對二、七、八停，對九、十、Ａ要。</p></article>'
 }
+
+// 牌桌手勢：玩家視角的 SVG 插圖
+function chipStack(x,y,color,n,cls){
+ let s='<g class="'+(cls||'')+'">'
+ for(let k=0;k<n;k++){
+  const yy=y-k*5
+  s+='<ellipse cx="'+x+'" cy="'+(yy+3)+'" rx="15" ry="5.5" fill="'+color[1]+'"/>'
+  s+='<rect x="'+(x-15)+'" y="'+yy+'" width="30" height="3.5" fill="'+color[1]+'"/>'
+  s+='<ellipse cx="'+x+'" cy="'+yy+'" rx="15" ry="5.5" fill="'+color[0]+'" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3.5"/>'
+ }
+ return s+'</g>'
+}
+function miniCard(x,y,r,suit,cls){
+ const red='♥♦'.includes(suit)
+ return '<g transform="translate('+x+' '+y+')"><g class="'+(cls||'')+'"><rect width="46" height="64" rx="5" fill="#fbfaff" stroke="#cfc9dd"/><text x="5" y="15" font-size="13" font-weight="700" font-family="Arial" fill="'+(red?'#d92d4f':'#1b1930')+'">'+r+'</text><text x="23" y="44" font-size="24" text-anchor="middle" font-family="Georgia" fill="'+(red?'#d92d4f':'#1b1930')+'">'+suit+'</text></g></g>'
+}
+const SKIN='#eebf9a',SKIN2='#d99c74',LINE='#b97d5a'
+const finger=(x,top,w)=>'<rect x="'+x+'" y="'+top+'" width="'+w+'" height="'+(126-top)+'" rx="'+(w/2)+'" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.3"/>'
+const sleeve='<path d="M146 214 L148 160 Q148 150 158 150 L206 150 Q216 150 216 160 L218 214Z" fill="#3b4d86"/><path d="M146 214 L147 186 L217 186 L218 214Z" fill="#33447a"/><rect x="143" y="143" width="78" height="13" rx="5" fill="#eef0f9" stroke="#c9cde0"/>'
+const nails=(xs,top)=>xs.map(x=>'<path d="M'+(x+3)+' '+(top+7)+' q4 -4 8 0" stroke="#f8e3d3" stroke-width="1.6" fill="none"/>').join('')
+// flat open hand, back of hand toward player, fingers together, pointing away
+function handFlat(cls){
+ return '<g class="hand '+cls+'">'+sleeve
+ +'<path d="M150 146 Q146 128 150 112 L214 112 Q218 128 214 146Z" fill="'+SKIN+'"/>'
+ +finger(151,80,15)+finger(166.5,70,15.5)+finger(182.5,74,15)+finger(198,84,14.5)
+ +'<path d="M150 118 Q134 112 133 100 Q134 92 141 94 L153 104Z" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.3"/>'
+ +'<path d="M150 146 Q146 128 150 112 L214 112 Q218 128 214 146Z" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.3"/>'
+ +nails([151,166.5,182.5,198],80).replace('q4 -4','q4 -4')
+ +'<path d="M160 124 q10 5 22 3 M186 128 q8 2 16 -1" stroke="'+SKIN2+'" stroke-width="1.1" fill="none" opacity=".7"/>'
+ +'</g>'
+}
+// fist with only the index finger extended
+function handPoint(cls){
+ return '<g class="hand '+cls+'">'+sleeve
+ +finger(165,58,15)
+ +'<path d="M150 146 Q146 124 151 110 Q153 100 163 99 L181 99 Q184 92 192 93 Q200 94 200 102 Q209 102 210 111 Q211 118 204 120 Q212 122 210 130 Q208 136 201 136 L205 144 Q200 148 190 148 L156 148Z" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.3" stroke-linejoin="round"/>'
+ +'<path d="M183 104 Q192 101 199 105 M183 114 Q194 111 207 115 M184 124 Q194 122 207 126" stroke="'+LINE+'" stroke-width="1.1" fill="none" opacity=".8"/>'
+ +'<path d="M168 65 q4 -4 8 0" stroke="#f8e3d3" stroke-width="1.6" fill="none"/>'
+ +'<path d="M151 118 Q140 116 141 108 Q143 102 150 106 L156 112Z" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.2"/>'
+ +'</g>'
+}
+// V sign: index and middle finger spread
+function handV(cls){
+ return '<g class="hand '+cls+'">'+sleeve
+ +'<g transform="rotate(-11 166 104)">'+finger(158,58,15)+'</g>'
+ +'<g transform="rotate(11 186 104)">'+finger(179,56,15)+'</g>'
+ +'<path d="M150 146 Q146 124 151 110 Q153 101 163 100 L196 100 Q208 102 210 112 Q211 118 204 120 Q212 122 210 130 Q208 136 201 136 L205 144 Q200 148 190 148 L156 148Z" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.3" stroke-linejoin="round"/>'
+ +'<path d="M184 124 Q194 122 207 126" stroke="'+LINE+'" stroke-width="1.1" fill="none" opacity=".8"/>'
+ +'<path d="M150 118 Q140 116 141 108 Q143 102 150 106 L156 112Z" fill="'+SKIN+'" stroke="'+LINE+'" stroke-width="1.2"/>'
+ +'</g>'
+}
+function signalArt(i){
+ const uid='sg'+i
+ let defs='<defs><radialGradient id="felt'+i+'" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2f9a63"/><stop offset="1" stop-color="#17603c"/></radialGradient><linearGradient id="rail'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4226"/><stop offset="1" stop-color="#4a2c18"/></linearGradient></defs>'
+ let bg='<rect width="360" height="210" rx="16" fill="url(#rail'+i+')"/><rect x="8" y="8" width="344" height="194" rx="12" fill="url(#felt'+i+')"/><path d="M8 150 Q180 118 352 150" stroke="#ffffff22" stroke-width="2" fill="none"/>'
+ let cards=miniCard(132,26,'K','♠','pc pcL')+miniCard(184,26,'6','♥','pc pcR')
+ if(i===3)cards=miniCard(132,26,'8','♠','pc pcL')+miniCard(184,26,'8','♥','pc pcR')
+ let bet='<ellipse cx="180" cy="124" rx="30" ry="14" fill="none" stroke="#f4e3a1" stroke-width="2" stroke-dasharray="5 4" opacity=".85"/>'+chipStack(180,118,['#c9303e','#8e1d29'],3)
+ let art=''
+ if(i===0)art=cards+'<g transform="translate(-58 0)">'+bet+'</g><g transform="translate(4 6)">'+handPoint('tap')+'</g><g class="tapmark"><circle cx="183" cy="68" r="8" fill="none" stroke="#fff" stroke-width="2"/></g>'
+ if(i===1)art='<g transform="translate(-96 0)">'+bet+'</g>'+cards+'<g transform="translate(0 -34)">'+handFlat('wave')+'</g>'
+ if(i===2)art=cards+'<g transform="translate(-24 0)">'+bet+'</g>'+chipStack(208,118,['#2f6fd1','#1d4a96'],3,'chip2')+'<g transform="translate(100 22)">'+handPoint('rise')+'</g>'
+ if(i===3)art=cards+'<g transform="translate(-24 0)">'+bet+'</g>'+chipStack(208,118,['#2f6fd1','#1d4a96'],3,'chip2')+'<g transform="translate(100 22)">'+handV('rise')+'</g>'
+ if(i===4)art=cards+bet+'<g transform="translate(-78 22)">'+handPoint('draw')+'</g><path class="sline" d="M150 166 L212 166" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/><g class="say"><rect x="262" y="146" width="70" height="30" rx="14" fill="#fff"/><path d="M276 176 L270 186 L286 176Z" fill="#fff"/><text x="297" y="167" text-anchor="middle" font-size="17" font-weight="800" fill="#3b2a6b">投降</text></g>'
+ if(i===5){
+  art='<rect x="92" y="52" width="176" height="96" rx="12" fill="#fbfaff" stroke="#cfc9dd" stroke-width="2"/><text x="180" y="92" text-anchor="middle" font-size="26" font-weight="800" fill="#3b2a6b">保險</text><text x="180" y="124" text-anchor="middle" font-size="17" fill="#5a5275">Insurance</text><g class="nox"><circle cx="180" cy="100" r="62" fill="none" stroke="#e23b4f" stroke-width="7"/><path d="M136 144 L224 56" stroke="#e23b4f" stroke-width="7" stroke-linecap="round"/></g>'
+ }
+ return '<svg class="sigart" viewBox="0 0 360 210" role="img" aria-hidden="true">'+defs+bg+art+'</svg>'
+}
 function rules(){
- return '<article><h2>軟牌與硬牌</h2><p>Ａ 可以算一點或十一點。有一張Ａ算十一點而不爆牌，就是軟牌。例如Ａ、六是軟十七，再拿一張十，Ａ改算一點，變成硬十七。</p><h2>澳門牌桌規則</h2><p>使用六至八副牌，本練習每局重洗六副。莊家軟十七停牌。起手兩張湊成二十一點為天生黑傑克，賠率 3：2。分牌後的二十一點按一般點數結算。</p><p>每局下注十枚。起手任意兩張可加倍，追加同額後只補一張。相同點數可分牌，最多四手，分後可加倍。分Ａ每手只補一張。</p><p>莊家不預發暗牌。莊家有黑傑克時只輸原注，雙方都是黑傑克則平手。明牌為Ａ不能投降，其餘可在首次決策時晚投降，通常輸半注，莊家黑傑克則輸原注。</p><h2>牌桌手勢</h2>'+['用手指輕敲桌面','手掌朝下左右揮動','在注碼旁加放籌碼並伸出一根手指','在注碼旁加放籌碼並比 V 字','說「投降」並在注碼後方畫一條線','永遠不要買保險'].map((t,i)=>'<div class="signal s'+i+'"><div><span>'+['👇','🫳','☝️','✌️','👆','🚫'][i]+'</span>'+(i>=2&&i<=4?'<i></i>':'')+'</div><section><b>'+[...Object.values(names),'保險'][i]+'</b><br>'+t+'</section></div>').join('')+'</article>'
+ return '<article><h2>軟牌與硬牌</h2><p>Ａ 可以算一點或十一點。有一張Ａ算十一點而不爆牌，就是軟牌。例如Ａ、六是軟十七，再拿一張十，Ａ改算一點，變成硬十七。</p><h2>澳門牌桌規則</h2><p>使用六至八副牌，本練習每局重洗六副。莊家軟十七停牌。起手兩張湊成二十一點為天生黑傑克，賠率 3：2。分牌後的二十一點按一般點數結算。</p><p>每局下注十枚。起手任意兩張可加倍，追加同額後只補一張。相同點數可分牌，最多四手，分後可加倍。分Ａ每手只補一張。</p><p>莊家不預發暗牌。莊家有黑傑克時只輸原注，雙方都是黑傑克則平手。明牌為Ａ不能投降，其餘可在首次決策時晚投降，通常輸半注，莊家黑傑克則輸原注。</p><h2>牌桌手勢</h2><p class="signote">以下是牌靴（shoe）玩法的手勢，從玩家自己的視角看。</p><div class="signals">'+['用食指在牌的後方輕敲桌面','手掌朝下、手指併攏，在牌的上方左右揮動','在原本的注碼旁加放一疊同額籌碼，再伸出一根手指','在原本的注碼旁加放一疊同額籌碼，再比出 V 字','說「投降」，並用食指在注碼後方畫一條橫線','永遠不要買保險'].map((t,i)=>'<figure class="signal s'+i+'">'+signalArt(i)+'<figcaption><b>'+[...Object.values(names),'保險'][i]+'</b><span>'+t+'</span></figcaption></figure>').join('')+'</div></article>'
 }
 function tableFooter(h,reveal){
  return (!mode?'<span><span class="coin"></span> 下注 '+h.bet+'</span><button data-tool="assist" aria-pressed="'+assist+'">輔助策略 <i class="switch"></i></button>':mode===1?'<span>第 '+question+' 題</span><button data-tool="hint" '+(g.done||g.hint?'disabled':'')+'>💡 提示</button>':'<span>教學模式</span>'+(reveal&&!g.done&&!g.review?'':'<span>'+(g.done?'本局結束':g.review?'看完建議再繼續':g.left+' 秒')+'</span>')+(reveal&&!g.done&&!g.review?'<span>請選擇動作</span>':'')+(mode===2&&!g.done&&!reveal?'<button data-tool="tip" aria-pressed="'+!!g.tip+'">💡 提示</button>':''))
