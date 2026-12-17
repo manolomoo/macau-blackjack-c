@@ -21,7 +21,7 @@ function deal(){
  if(mode===1)question++
  if(!mode&&bank<10) bank=1000
  do{
- g=games[mode]={deck:shoe(),index:0,hands:[],left:seconds}
+ g=games[mode]={deck:shoe(),index:0,hands:[],left:seconds,review:false,tip:false,explain:false}
  if(first&&!mode){
  const take=(r,s)=>g.deck.splice(g.deck.findIndex(c=>c.r===r&&c.s===s),1)[0]
  g.dealer=[take('6','♦')];g.hands=[make([take('10','♠'),take('6','♥')])];first=false
@@ -54,6 +54,7 @@ function choose(a){
  if(g.done||!allowed().includes(a))return
  let q=decision(),ok=q.act===a,h=hand()
  g.feedback={q,a,ok}
+ if(mode===2)g.snap={cards:h.cards.slice(),dealer:g.dealer.slice(),index:g.index,count:g.hands.length}
  if(mode!==2&&!g.hint){let s=stats[mode];s[0]++;if(ok)s[1]++;s[2]=ok?s[2]+1:0}
  if(mode===1){g.done=true;render();return}
  if(a==='P'){
@@ -69,6 +70,12 @@ function choose(a){
  g.index++;stop=false
  }
  g.left=seconds
+ if(mode===2){g.review=true;g.tip=false;g.explain=false}
+ render()
+}
+// 下一步 after a teaching review: continue with the next decision's countdown.
+function advance(){
+ g.review=false;g.feedback=null;g.snap=null;g.left=seconds
  render()
 }
 function cards(c){
@@ -77,18 +84,60 @@ function cards(c){
 const label=q=>sections[q.section]+' '+(q.section===2?q.key+'、'+q.key:q.n)
 function tip(q){
  if(q.raw==='P'&&q.act==='H')return '這手無法再分牌，雙Ａ改為要牌。'
+ if(q.raw==='R'&&q.act!=='R')return '這手不能投降，改為'+names[q.act]+'。'
  if(q.raw!==q.act&&q.raw!=='E'||q.raw==='E'&&q.act==='S')return '這手不能'+(q.raw==='R'?'投降':'加倍')+'，改為'+names[q.act]+'。'
- if(q.section===2)return ({A:'雙Ａ必分，兩手各補一張。',8:'雙八必分，拆開弱勢的十六點。',9:'雙九遇七、十、Ａ停，其餘分。',10:'二十點夠強，雙十不拆。',5:'雙五當十，遇二至九加倍。',4:'雙四只遇五、六才分。',6:'雙六遇二至六分。'}[q.key]||'雙二、三、七，遇二至七分。')
- if(q.section===1)return q.n>=19?'軟十九以上，一律停牌。':q.n===18?'軟十八遇三至六加倍，九以上要牌，其餘停。':q.n<=14?'軟十三、十四，對五或六加倍，其餘要。':q.n<=16?'軟十五、十六，對四至六加倍，其餘要。':'軟十七，對三至六加倍，其餘要。'
- return q.act==='R'?'十五對十、十六對九或十，投降。':q.n<=8?'八點以下，放心要牌。':q.n<=11?'九對三至六、十對二至九、十一對二至十加倍。':q.n===12?'十二只對四至六停牌。':q.n>=17?'硬十七以上，一律停牌。':'十三至十六，不能投降時，對二至六停，其餘要。'
+ if(q.section===2)return ({A:'雙Ａ必分，兩手各補一張。',8:'雙八必分，拆開弱勢的十六點。',9:'雙九：七、十、Ａ停，其餘分。',10:'雙十不拆：二十點夠強。',5:'雙五不分，當硬十打：對二至九加倍。',4:'雙四只遇五、六才分。',6:'雙六遇二至六分，其餘要。'}[q.key]||'雙二、三、七：遇二至七分，其餘要。')
+ if(q.section===1)return q.n>=19?'軟十九以上，一律停牌。':q.n===18?'軟十八：對二、七、八停；對三至六加倍；對九、十、Ａ要。':q.n<=14?'軟十三、十四：只對五、六加倍，其餘要。':q.n<=16?'軟十五、十六：只對四至六加倍，其餘要。':'軟十七：只對三至六加倍，其餘要。'
+ return q.act==='R'?'投降只記兩條：十五對十、十六對九或十。':q.n<=8?'硬八以下，放心要牌。':q.n<=11?'加倍記法：九對三至六、十對二至九、十一對二至十。':q.n===12?'硬十二只對四至六停，對二、三要。':q.n>=17?'硬十七以上，一律停牌。':'硬十三至十六：對二至六停，對七以上要。'
+}
+// 為什麼：one short reason for this hand.
+function why(q){
+ const up=q.col===9?11:q.col+2,weak=up>=2&&up<=6
+ if(q.raw!==q.act)return '規則限制了選擇，所以改用次佳動作。'
+ if(q.section===2){
+  if(q.key==='A'||q.key==='8')return '拆開後每一手都比重疊的弱牌更有機會。'
+  if(q.key==='10')return '二十點已經很強，拆開會變成兩手弱牌。'
+  if(q.key==='5')return '雙五等於硬十，加倍比拆成兩手五點好。'
+  return q.act==='P'?'莊家明牌小，容易爆，拆成兩手去贏。':'莊家明牌大，拆開只會讓兩手都吃虧。'
+ }
+ if(q.section===1){
+  if(q.act==='D')return '軟牌不會一張就爆，加倍多贏一倍。'
+  if(q.act==='S')return '點數已夠高，停牌等莊家自己爆。'
+  return '軟牌補牌不會爆，點數不夠就繼續要。'
+ }
+ if(q.act==='R')return '這手很難贏，投降只輸一半注。'
+ if(q.n<=11&&q.act==='D')return '補一張不會爆，而且容易變大牌，加倍。'
+ if(q.n<=11)return '補牌不會爆，先把點數加大。'
+ if(q.n>=17)return '再補容易爆，停牌。'
+ if(q.act==='S')return '莊家 '+(q.col===9?'A':up)+' 容易爆，停牌讓莊家冒險。'
+ return weak?'莊家明牌小，容易爆牌。':'莊家明牌大，你不停容易輸，補牌拚一下。'
+}
+// 💡 提示 before answering: points to the rule without saying the action.
+function hintText(q){
+ if(q.section===2)return '對子先看對子表：雙Ａ、雙八必分；雙十、雙五不分；其他看莊家明牌大小。'
+ if(q.section===1)return '軟牌先想：軟十八最特別，軟十九以上停，軟十七以下多半要或加倍。'
+ if(q.n<=8)return '硬八以下，想想補牌會不會爆。'
+ if(q.n<=11)return '硬九至十一，想想加倍的條件，再看莊家是不是Ａ。'
+ if(q.n<=16)return '硬十二至十六，關鍵是莊家明牌是二至六，還是七以上；也想想能不能投降。'
+ return '硬十七以上，想想再補牌的風險。'
+}
+const kindInfo=[
+ ['硬牌','沒有Ａ，或Ａ只能當１點。例：１０＋３＝硬１３；Ａ＋６＋１０＝硬１７。'],
+ ['軟牌','有Ａ而且Ａ當１１也不會爆。例：Ａ＋６＝軟１７（也可算７）。'],
+ ['對子','前兩張點數相同，可以分牌。例：８＋８、Ａ＋Ａ、Ｋ＋Ｑ（都算１０）。']
+]
+function explainBox(section){
+ return '<div class="explain"><b>硬牌・軟牌・對子</b>'+kindInfo.map(([k,t],i)=>'<div class="'+(i===section?'cur':'')+'"><em>'+k+'</em>'+t+'</div>').join('')+'</div>'
 }
 const short={H:'要',S:'停',D:'倍',E:'倍',P:'分',R:'降'}
+const oneRow=typeof matchMedia==='function'&&matchMedia('(max-height:600px)').matches
 // The compact view keeps the chosen row and two neighbouring rows.
 function chart(s,q){
  const rows=Object.keys(tables[s])
  if(!s)rows.unshift(rows.splice(rows.indexOf('≤8'),1)[0])
  let list=rows
  if(q){let i=Math.min(rows.length-3,Math.max(0,rows.indexOf(q.key)-1));list=rows.slice(i,i+3)}
+ if(q&&oneRow)list=[q.key]
  return '<div class="chart"><div class="line"><b>'+sections[s]+'</b><span>莊家明牌 →</span></div><table><thead><tr><th>你的牌 ↓</th>'+[2,3,4,5,6,7,8,9,10,'A'].map((x,i)=>'<th class="'+(q?.col===i?'lit':'')+'">'+x+'</th>').join('')+'</tr></thead><tbody>'+list.map(k=>'<tr><th class="'+(q?.key===k?'lit':'')+'">'+(s===2?k+'·'+k:k)+'</th>'+[...tables[s][k]].map((a,i)=>{
  let current=q?.key===k&&q.col===i
  if(current)a=q.act
@@ -96,19 +145,30 @@ function chart(s,q){
  }).join('')+'</tr>').join('')+'</tbody></table></div>'
 }
 function guide(){
- return '<article><h2>基本策略表</h2><div class="legend">'+Object.entries(names).map(([a,n])=>'<b class="'+a+'">'+n+'</b>').join('')+'</div><p>先看對子，再看軟牌或硬牌。十、Ｊ、Ｑ、Ｋ 都算十點。不能加倍時改要牌，軟十八改停牌。不能投降時改要牌。</p>'+sections.map((_,i)=>chart(i)).join('')+'<h2>怎麼背</h2><p>先背兩端。硬八以下要，十七以上停。中間看莊家，十二對四至六停，十三到十六對二至六停。</p><p>再記例外。硬十五對十、硬十六對九或十可投降。雙八和雙Ａ永遠分，雙五和雙十不拆。</p><p>軟十八最特別。對三至六加倍，對二、七、八停，對九、十、Ａ要。</p></article>'
+ const mem=[
+  ['硬牌',['八以下要，十七以上停。','十二至十六對二至六停（十二對二、三要）。','九至十一考慮加倍：九對三至六、十對二至九、十一對二至十；十一對Ａ要。']],
+  ['軟牌',['軟十九以上停。','軟十八對二、七、八停；對三至六加倍；對九、十、Ａ要。','軟十七以下：加倍只在莊家小牌（十三、十四對五六；十五、十六對四六；十七對三六），其餘要。']],
+  ['對子',['ＡＡ、８８必分。','十十、５５不分（５５當硬十加倍）。','９９遇七、十、Ａ停，其餘分；２２３３７７對二至七分；６６對二至六分；４４只對五六分。']],
+  ['投降',['只記兩條：硬十五對十、硬十六對九或十。','莊家明牌Ａ不能投降；不能投降時改要牌。']]
+ ]
+ return '<article><h2>基本策略表</h2><div class="legend">'+Object.entries(names).map(([a,n])=>'<b class="'+a+'">'+n+'</b>').join('')+'</div>'+
+ '<details class="tip" open><summary>🔰 新手先懂：硬牌・軟牌・對子</summary>'+kindInfo.map(([k,t])=>'<p><em>'+k+'</em>'+t+'</p>').join('')+'<p class="note">先看是不是對子，再看軟牌或硬牌。十、Ｊ、Ｑ、Ｋ都算十點。</p></details>'+
+ '<details class="tip" open><summary>🧠 記憶口訣：記住這幾條就夠</summary>'+mem.map(([k,ls])=>'<div class="mem"><b>'+k+'</b><ul>'+ls.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>').join('')+'<p class="note">不能加倍時改要牌；軟十八加倍不能時改停牌。</p></details>'+
+ sections.map((_,i)=>chart(i)).join('')+'<h2>怎麼背</h2><p>先背兩端。硬八以下要，十七以上停。中間看莊家，十二對四至六停，十三到十六對二至六停。</p><p>再記例外。硬十五對十、硬十六對九或十可投降。雙八和雙Ａ永遠分，雙五和雙十不拆。</p><p>軟十八最特別。對三至六加倍，對二、七、八停，對九、十、Ａ要。</p></article>'
 }
 function rules(){
  return '<article><h2>軟牌與硬牌</h2><p>Ａ 可以算一點或十一點。有一張Ａ算十一點而不爆牌，就是軟牌。例如Ａ、六是軟十七，再拿一張十，Ａ改算一點，變成硬十七。</p><h2>澳門牌桌規則</h2><p>使用六至八副牌，本練習每局重洗六副。莊家軟十七停牌。起手兩張湊成二十一點為天生黑傑克，賠率 3：2。分牌後的二十一點按一般點數結算。</p><p>每局下注十枚。起手任意兩張可加倍，追加同額後只補一張。相同點數可分牌，最多四手，分後可加倍。分Ａ每手只補一張。</p><p>莊家不預發暗牌。莊家有黑傑克時只輸原注，雙方都是黑傑克則平手。明牌為Ａ不能投降，其餘可在首次決策時晚投降，通常輸半注，莊家黑傑克則輸原注。</p><h2>牌桌手勢</h2>'+['用手指輕敲桌面','手掌朝下左右揮動','在注碼旁加放籌碼並伸出一根手指','在注碼旁加放籌碼並比 V 字','說「投降」並在注碼後方畫一條線','永遠不要買保險'].map((t,i)=>'<div class="signal s'+i+'"><div><span>'+['👇','🫳','☝️','✌️','👆','🚫'][i]+'</span>'+(i>=2&&i<=4?'<i></i>':'')+'</div><section><b>'+[...Object.values(names),'保險'][i]+'</b><br>'+t+'</section></div>').join('')+'</article>'
 }
 function tableFooter(h,reveal){
- return (!mode?'<span><span class="coin"></span> 下注 '+h.bet+'</span><button data-tool="assist" aria-pressed="'+assist+'">輔助策略 <i class="switch"></i></button>':mode===1?'<span>第 '+question+' 題</span><button data-tool="hint" '+(g.done||g.hint?'disabled':'')+'>💡 提示</button>':'<span>教學模式</span><span>'+(reveal?'請選擇動作':g.done?'本局結束':g.left+' 秒')+'</span>')
+ return (!mode?'<span><span class="coin"></span> 下注 '+h.bet+'</span><button data-tool="assist" aria-pressed="'+assist+'">輔助策略 <i class="switch"></i></button>':mode===1?'<span>第 '+question+' 題</span><button data-tool="hint" '+(g.done||g.hint?'disabled':'')+'>💡 提示</button>':'<span>教學模式</span>'+(reveal&&!g.done&&!g.review?'':'<span>'+(g.done?'本局結束':g.review?'看完建議再繼續':g.left+' 秒')+'</span>')+(reveal&&!g.done&&!g.review?'<span>請選擇動作</span>':'')+(mode===2&&!g.done&&!reveal?'<button data-tool="tip" aria-pressed="'+!!g.tip+'">💡 提示</button>':''))
 }
+const kindOf=h=>mode===2&&g.review&&g.feedback?g.feedback.q.section:advice(h.cards,g.dealer[0].v,allowed()).section
 function playingTable(h,v,reveal){
- return '<div class="felt"><div class="seat">莊家'+(g.dealer.length>1?' <b>'+score(g.dealer).n+'</b>':'')+'</div>'+cards(g.dealer)+'<div class="divider">◆</div><div class="seat">你的牌 '+(g.hands.length>1?'第 '+(g.index+1)+'／'+g.hands.length+' 手 ':'')+'<b>'+(v.soft?'軟 ':'')+v.n+(v.n>21?' 爆牌':' 點')+'</b></div>'+cards(h.cards)+'<div class="line foot">'+tableFooter(h,reveal)+'</div></div>'
+ return '<div class="felt"><div class="seat">莊家'+(g.dealer.length>1?' <b>'+score(g.dealer).n+'</b>':'')+'</div>'+cards(g.dealer)+'<div class="divider">◆</div><div class="seat">你的牌 '+(mode===2?'<button class="kind k'+decision().section+'" data-tool="explain" aria-expanded="'+!!g.explain+'">'+sections[kindOf(h)]+' ⓘ</button>':'')+(g.hands.length>1?'第 '+(g.index+1)+'／'+g.hands.length+' 手 ':'')+'<b>'+(v.soft?'軟 ':'')+v.n+(v.n>21?' 爆牌':' 點')+'</b></div>'+cards(h.cards)+'<div class="line foot">'+tableFooter(h,reveal)+'</div></div>'
 }
 function actionButtons(reveal){
- return (g.done?'<button class="next" data-tool="deal">'+(!mode&&bank<10?'重設籌碼':mode===1?'下一題':'下一局')+'　→</button>':'<div class="actions">'+Object.entries(names).map(([a,n],i)=>'<button class="'+a+'" data-a="'+a+'" '+(!allowed().includes(a)||mode===2&&!reveal?'disabled':'')+'>'+(a==='D'?'<strong>×2</strong>':icon(i+5))+n+'</button>').join('')+'</div>')
+ if(mode===2&&g.review&&!g.done)return '<button class="next" data-tool="advance">下一步　→</button>'
+ return (g.done?'<button class="next" data-tool="deal">'+(!mode&&bank<10?'重設籌碼':mode===1?'下一題':'下一局')+'　→</button>':'<div class="actions">'+Object.entries(names).map(([a,n],i)=>'<button class="'+a+'" data-a="'+a+'" '+(!allowed().includes(a)||mode===2&&g.review?'disabled':'')+'>'+(a==='D'?'<strong>×2</strong>':icon(i+5))+n+'</button>').join('')+'</div>')
 }
 function statistics(s){
  return (s?'<div class="stats">'+['正確率','答對題數','連續答對'].map((n,i)=>'<div>'+n+'<strong>'+[s[0]?Math.round(s[1]/s[0]*100)+'%':'—',s[1]+' / '+s[0],s[2]][i]+'</strong></div>').join('')+'</div>':'')
@@ -120,24 +180,31 @@ function render(){
  if(mode>=3){main.className='';main.innerHTML=mode===3?guide():rules();return}
  if(!g){deal();return}
  let h=hand(),v=score(h.cards),q=decision()
- // A live lesson only shows the current decision once its timer expires.
- const teaching=mode===2&&!g.done, reveal=teaching&&g.left===0
- const f=teaching?null:g.feedback
- let shown=(reveal||(!mode&&assist&&!g.done)||g.hint)?q:f?.q
+ // While reviewing an answer that continues the hand, keep showing the cards as they were.
+ if(mode===2&&g.review&&!g.done&&g.snap){h={cards:g.snap.cards};v=score(h.cards)}
+ // Teaching: advice stays hidden while thinking; it shows after the timer ends or after an answer.
+ const teaching=mode===2&&!g.done, review=mode===2&&!!g.review
+ const reveal=teaching&&(g.left===0||review)
+ const f=teaching&&!review?null:(review&&!g.done?g.feedback:g.feedback)
+ let shown=(reveal||review||(!mode&&assist&&!g.done)||g.hint)?(review&&g.feedback?g.feedback.q:q):f?.q
+ if(g.done&&mode===2&&g.feedback)shown=g.feedback.q
  let s=stats[mode],info='',bar=''
  if(mode===2){
  bar='<div class="line setting">思考時間 '+[3,5,8].map(n=>'<button data-sec="'+n+'" class="'+(seconds===n?'on':'')+'">'+n+' 秒</button>').join('')+'</div>'
  if(teaching&&!reveal)timer=setTimeout(()=>{g.left--;render()},1000)
  }
- if(f)info='<div class="'+(f.ok?'yes':'no')+(mode===1?' quiz-result':'')+'">'+(f.ok?'✓ 正確':'✕ 選了'+names[f.a])+'　'+label(f.q)+' 對 '+(f.q.col===9?'A':f.q.col+2)+' 建議'+names[f.q.act]+(g.hint?'（不計分）':'')+'</div>'
- if(shown&&(!f||reveal||(!mode&&assist&&!g.done)))info+='<div>本手建議　<b>'+label(shown)+' · '+names[shown.act]+'</b></div>'
- if(reveal)info+='<small>口訣　'+tip(q)+'</small>'
- if(teaching&&!reveal)info+='<div>想一想，還有 '+g.left+' 秒揭曉</div>'
+ if(g.explain&&mode===2)info+=explainBox(decision().section)
+ else{
+ if(f&&(mode!==2||review||g.done))info+='<div class="'+(f.ok?'yes':'no')+(mode===1?' quiz-result':'')+'">'+(f.ok?'✓ 正確':'✕ 選了'+names[f.a])+'　'+label(f.q)+' 對 '+(f.q.col===9?'A':f.q.col+2)+' 建議'+names[f.q.act]+(g.hint?'（不計分）':'')+'</div>'
+ if(shown&&(!f||reveal||review||(!mode&&assist&&!g.done)))info+='<div>本手建議　<b>'+label(shown)+' · '+names[shown.act]+'</b></div>'
+ if(mode===2&&shown&&(reveal||review||g.done))info+='<div class="memo"><small><b>🧠 口訣</b>　'+tip(shown)+'</small><small><b>為什麼</b>　'+why(shown)+'</small></div>'
+ if(teaching&&!reveal)info+=g.tip?'<div class="hintline">💡 '+hintText(q)+'</div>':'<div>想一想，還有 '+g.left+' 秒揭曉・可直接按答案</div>'
  if(g.done&&g.hands.length>1)info+='<small>各手點數　'+g.hands.map(h=>score(h.cards).n).join(' ／ ')+'</small>'
  if(g.result)info+='<div>'+g.result+'</div>'
+ }
  main.className=shown||mode===2||g.done?'play compact':'play'
  const feedback=info?'<div class="feedback" aria-live="polite">'+info+'</div>':''
- const miniChart=shown?chart(shown.section,shown):''
+ const miniChart=shown&&!(g.explain&&mode===2)?chart(shown.section,shown):''
  main.innerHTML=bar+playingTable(h,v,reveal)+actionButtons(reveal)+feedback+miniChart+statistics(s)
 }
 document.addEventListener('click',e=>{
@@ -150,6 +217,9 @@ document.addEventListener('click',e=>{
  if(tool==='deal')return deal()
  if(tool==='hint')g.hint=true
  if(tool==='assist')assist=!assist
+ if(tool==='advance')return advance()
+ if(tool==='tip'){g.tip=!g.tip;g.explain=false}
+ if(tool==='explain')g.explain=!g.explain
  render()
 })
 render()
