@@ -8,7 +8,7 @@ const icons=[
 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
 'M12 4v16M4 12h16','M5 12h14','M4 6h4l12 12m0-6v6h-6M4 18h4L20 6m-6 0h6v6','M12 21V11L5 4m0 6V4h6m1 7 7-7m-6 0h6v6','M5 22V3q4-2 8 0t8 0v10q-4 2-8 0t-8 0']
 const icon=i=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'
-let mode=0,bank=1000,assist=false,seconds=5,timer,first=true
+let mode=0,bank=1000,assist=false,seconds=5,timer,first=true,question=0
 const stats=[ [0,0,0],[0,0,0] ],games=[]
 let g
 function shoe(){
@@ -18,6 +18,7 @@ function shoe(){
 }
 const hand=()=>g.hands[g.index],draw=()=>g.deck.pop(),make=cards=>({cards,bet:10})
 function deal(){
+ if(mode===1)question++
  if(!mode&&bank<10) bank=1000
  do{
  g=games[mode]={deck:shoe(),index:0,hands:[],left:seconds}
@@ -100,6 +101,18 @@ function guide(){
 function rules(){
  return '<article><h2>軟牌與硬牌</h2><p>Ａ 可以算一點或十一點。有一張Ａ算十一點而不爆牌，就是軟牌。例如Ａ、六是軟十七，再拿一張十，Ａ改算一點，變成硬十七。</p><h2>澳門牌桌規則</h2><p>使用六至八副牌，本練習每局重洗六副。莊家軟十七停牌。起手兩張湊成二十一點為天生黑傑克，賠率 3：2。分牌後的二十一點按一般點數結算。</p><p>每局下注十枚。起手任意兩張可加倍，追加同額後只補一張。相同點數可分牌，最多四手，分後可加倍。分Ａ每手只補一張。</p><p>莊家不預發暗牌。莊家有黑傑克時只輸原注，雙方都是黑傑克則平手。明牌為Ａ不能投降，其餘可在首次決策時晚投降，通常輸半注，莊家黑傑克則輸原注。</p><h2>牌桌手勢</h2>'+['用手指輕敲桌面','手掌朝下左右揮動','在注碼旁加放籌碼並伸出一根手指','在注碼旁加放籌碼並比 V 字','說「投降」並在注碼後方畫一條線','永遠不要買保險'].map((t,i)=>'<div class="signal s'+i+'"><div><span>'+['👇','🫳','☝️','✌️','👆','🚫'][i]+'</span>'+(i>=2&&i<=4?'<i></i>':'')+'</div><section><b>'+[...Object.values(names),'保險'][i]+'</b><br>'+t+'</section></div>').join('')+'</article>'
 }
+function tableFooter(h,reveal){
+ return (!mode?'<span><span class="coin"></span> 下注 '+h.bet+'</span><button data-tool="assist" aria-pressed="'+assist+'">輔助策略 <i class="switch"></i></button>':mode===1?'<span>第 '+question+' 題</span><button data-tool="hint" '+(g.done||g.hint?'disabled':'')+'>💡 提示</button>':'<span>教學模式</span><span>'+(reveal?'請選擇動作':g.done?'本局結束':g.left+' 秒')+'</span>')
+}
+function playingTable(h,v,reveal){
+ return '<div class="felt"><div class="seat">莊家'+(g.dealer.length>1?' <b>'+score(g.dealer).n+'</b>':'')+'</div>'+cards(g.dealer)+'<div class="divider">◆</div><div class="seat">你的牌 '+(g.hands.length>1?'第 '+(g.index+1)+'／'+g.hands.length+' 手 ':'')+'<b>'+(v.soft?'軟 ':'')+v.n+(v.n>21?' 爆牌':' 點')+'</b></div>'+cards(h.cards)+'<div class="line foot">'+tableFooter(h,reveal)+'</div></div>'
+}
+function actionButtons(reveal){
+ return (g.done?'<button class="next" data-tool="deal">'+(!mode&&bank<10?'重設籌碼':mode===1?'下一題':'下一局')+'　→</button>':'<div class="actions">'+Object.entries(names).map(([a,n],i)=>'<button class="'+a+'" data-a="'+a+'" '+(!allowed().includes(a)||mode===2&&!reveal?'disabled':'')+'>'+(a==='D'?'<strong>×2</strong>':icon(i+5))+n+'</button>').join('')+'</div>')
+}
+function statistics(s){
+ return (s?'<div class="stats">'+['正確率','答對題數','連續答對'].map((n,i)=>'<div>'+n+'<strong>'+[s[0]?Math.round(s[1]/s[0]*100)+'%':'—',s[1]+' / '+s[0],s[2]][i]+'</strong></div>').join('')+'</div>':'')
+}
 function render(){
  clearTimeout(timer)
  $('nav').innerHTML=modes.map((n,i)=>'<button data-m="'+i+'" class="'+(i===mode?'on':'')+'">'+icon(i)+n+'</button>').join('')
@@ -116,17 +129,16 @@ function render(){
  bar='<div class="line setting">思考時間 '+[3,5,8].map(n=>'<button data-sec="'+n+'" class="'+(seconds===n?'on':'')+'">'+n+' 秒</button>').join('')+'</div>'
  if(teaching&&!reveal)timer=setTimeout(()=>{g.left--;render()},1000)
  }
- if(f)info='<div class="'+(f.ok?'yes':'no')+'">'+(f.ok?'✓ 正確':'✕ 選了'+names[f.a])+'　'+label(f.q)+' 對 '+(f.q.col===9?'A':f.q.col+2)+' 建議'+names[f.q.act]+(g.hint?'（不計分）':'')+'</div>'
+ if(f)info='<div class="'+(f.ok?'yes':'no')+(mode===1?' quiz-result':'')+'">'+(f.ok?'✓ 正確':'✕ 選了'+names[f.a])+'　'+label(f.q)+' 對 '+(f.q.col===9?'A':f.q.col+2)+' 建議'+names[f.q.act]+(g.hint?'（不計分）':'')+'</div>'
  if(shown&&(!f||reveal||(!mode&&assist&&!g.done)))info+='<div>本手建議　<b>'+label(shown)+' · '+names[shown.act]+'</b></div>'
  if(reveal)info+='<small>口訣　'+tip(q)+'</small>'
  if(teaching&&!reveal)info+='<div>想一想，還有 '+g.left+' 秒揭曉</div>'
  if(g.done&&g.hands.length>1)info+='<small>各手點數　'+g.hands.map(h=>score(h.cards).n).join(' ／ ')+'</small>'
  if(g.result)info+='<div>'+g.result+'</div>'
- main.className=shown||mode===2||g.done?'compact':''
- main.innerHTML=bar+'<div class="felt"><div class="seat">莊家'+(g.dealer.length>1?' <b>'+score(g.dealer).n+'</b>':'')+'</div>'+cards(g.dealer)+'<div class="divider">◆</div><div class="seat">你的牌 '+(g.hands.length>1?'第 '+(g.index+1)+'／'+g.hands.length+' 手 ':'')+'<b>'+(v.soft?'軟 ':'')+v.n+(v.n>21?' 爆牌':' 點')+'</b></div>'+cards(h.cards)+'<div class="line foot">'+(!mode?'<span><span class="coin"></span> 下注 '+h.bet+'</span><button data-tool="assist" aria-pressed="'+assist+'">輔助策略 <i class="switch"></i></button>':mode===1?'<span>第 '+(s[0]+(g.done&&!g.hint?0:1))+' 題</span><button data-tool="hint" '+(g.done||g.hint?'disabled':'')+'>💡 提示</button>':'<span>教學模式</span><span>'+(reveal?'請選擇動作':g.done?'本局結束':g.left+' 秒')+'</span>')+'</div></div>'+
- (g.done?'<button class="next" data-tool="deal">'+(!mode&&bank<10?'重設籌碼':mode===1?'下一題':'下一局')+'　→</button>':'<div class="actions">'+Object.entries(names).map(([a,n],i)=>'<button class="'+a+'" data-a="'+a+'" '+(!allowed().includes(a)||mode===2&&!reveal?'disabled':'')+'>'+(a==='D'?'<strong>×2</strong>':icon(i+5))+n+'</button>').join('')+'</div>')+
- (info?'<div class="feedback" aria-live="polite">'+info+'</div>':'')+(shown?chart(shown.section,shown):'')+
- (s?'<div class="stats">'+['正確率','答對題數','連續答對'].map((n,i)=>'<div>'+n+'<strong>'+[s[0]?Math.round(s[1]/s[0]*100)+'%':'—',s[1]+' / '+s[0],s[2]][i]+'</strong></div>').join('')+'</div>':'')
+ main.className=shown||mode===2||g.done?'play compact':'play'
+ const feedback=info?'<div class="feedback" aria-live="polite">'+info+'</div>':''
+ const miniChart=shown?chart(shown.section,shown):''
+ main.innerHTML=bar+playingTable(h,v,reveal)+actionButtons(reveal)+feedback+miniChart+statistics(s)
 }
 document.addEventListener('click',e=>{
  let b=e.target.closest('button')
